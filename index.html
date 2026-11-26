@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renomeador de Guias GRU</title>
+<meta name="description" content="Renomeia guias GRU em PDF com o valor de cada uma. Tudo roda no seu navegador.">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: balcão de protocolo, preciso e calmo; ferramenta de trabalho
+   IDEA: a própria guia GRU, campos em caixas com rótulo pequeno em cima
+   PICTURE: a mesa de trabalho: área de soltar + lista de guias renomeadas
+   COLOUR and TYPE: branco, tinta preta, verde-tesouro #0b6e4f, amarelo-recibo #fff4c2; Schibsted Grotesk
+   LAYOUT: título curto, modelo do nome, área de soltar, lista, total e botões */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1412);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6661,#a3b0aa);--line:light-dark(#d5ddd9,#2c3632);--acc:light-dark(#0b6e4f,#5fd3a6);--accInk:light-dark(#ffffff,#06231a);--note:light-dark(#fff4c2,#3a3311);--noteInk:light-dark(#4a3d00,#f5e7a6);--bad:light-dark(#b42318,#ff9a8f);--card:light-dark(#f5f8f6,#161d1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px);max-width:1040px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.lead{margin:0 0 24px;color:var(--mute);max-width:62ch}
+.box{border:1.5px solid var(--ink);border-radius:4px;padding:10px 12px;background:var(--bg)}
+.box label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.box input{width:100%;font:600 16px/1.4 inherit;font-family:inherit;color:var(--ink);background:transparent;border:0;padding:6px 0;outline:none}
+.box:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.modes{display:flex;flex-wrap:wrap;gap:0;margin:0 0 14px;border:1.5px solid var(--ink);border-radius:4px;width:fit-content;max-width:100%}
+.modes button{min-height:44px;padding:8px 16px;border:0;background:var(--bg);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer}
+.modes button+button{border-inline-start:1.5px solid var(--ink)}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.modes button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.step{margin-top:14px;border:2px solid var(--acc);border-radius:6px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.step .k{font-size:13px;color:var(--mute)}
+.step .o{font-weight:600;overflow-wrap:anywhere}
+.step .v{font-weight:800;font-size:clamp(22px,4vw,30px);white-space:nowrap;text-align:right}
+.step .as{grid-column:1/-1;font-size:15px;overflow-wrap:anywhere}.step .as b{font-weight:600}
+.step .sa{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.step.done{border-style:dashed}
+li.cur{background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
+.tag{font-size:13px;font-weight:600;color:var(--acc)}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}.step .v{text-align:left}}
+.own{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.own input{flex:1;font:16px inherit;font-family:inherit;padding:8px 10px;border:1.5px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
+.own input:focus{outline:3px solid var(--acc);outline-offset:1px}
+.own span{font-size:14px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.hint code{background:var(--card);padding:1px 5px;border-radius:3px}
+#drop{margin-top:20px;border:2px dashed var(--acc);border-radius:6px;background:var(--card);min-height:180px;display:grid;place-items:center;text-align:center;padding:28px 16px;cursor:pointer;transition:background .15s}
+#drop.on{background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
+#drop strong{display:block;font-size:20px;margin-bottom:4px}
+#drop span{color:var(--mute)}
+#pick{position:absolute;width:1px;height:1px;opacity:0}
+.btn{min-height:44px;padding:10px 18px;border-radius:4px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);font:600 16px inherit;font-family:inherit;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,#drop:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:28px 0 12px}
+.sum{font-size:15px;color:var(--mute)}.sum b{color:var(--ink);font-size:22px;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+ol{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--ink)}
+li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:14px 2px;border-bottom:1px solid var(--line);align-items:center}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.val{font-weight:800;font-size:18px;white-space:nowrap;text-align:right}
+.row-acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.mini{min-height:36px;padding:4px 12px;font-size:14px}
+.warn{grid-column:1/-1;background:var(--note);color:var(--noteInk);padding:8px 10px;border-radius:4px;font-size:14px}
+.err .val{color:var(--bad)}
+.edit{display:flex;gap:8px;align-items:center;grid-column:1/-1}
+.edit input{font:16px inherit;font-family:inherit;padding:8px 10px;border:1.5px solid var(--ink);border-radius:4px;width:10em;background:var(--bg);color:var(--ink)}
+#msg{min-height:1.5em;margin-top:12px;font-size:14px;color:var(--mute)}
+.empty{color:var(--mute);padding:18px 2px;border-bottom:1px solid var(--line)}
+.foot{font-size:13px;color:var(--mute);border-top:1px solid var(--line);margin-top:32px;padding-top:16px}
+@media(max-width:600px){li{grid-template-columns:minmax(0,1fr)}.val{text-align:left}}
+@media(prefers-reduced-motion:reduce){#drop{transition:none}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Renomeador de guias GRU</h1>
+  <p class="lead">Solte as guias em PDF aqui. A página lê o valor total de cada uma e devolve cada guia em PDF, já renomeada. Os PDFs ficam só no seu navegador e não são enviados pra lugar nenhum.</p>
+
+  <div class="modes" role="group" aria-label="Como nomear as guias">
+    <button id="m-todas" aria-pressed="true">Mesmo nome para todas</button>
+    <button id="m-cada" aria-pressed="false">Nome diferente para cada guia</button>
+  </div>
+  <div class="box">
+    <label for="tpl">Nome do arquivo a ser salvo</label>
+    <input id="tpl" autocomplete="off" spellcheck="false" value="SEI - 040014 001113 2026 - Guia - R$ {valor} - Guia Judicial">
+  </div>
+  <p class="hint" id="hint-todas"><code>{valor}</code> vira o valor de cada guia, por exemplo 3.002,14. O <code>.pdf</code> é colocado sozinho.</p>
+  <p class="hint" id="hint-cada" hidden>Escreva o nome da guia mostrada abaixo e clique em "Baixar esta guia". Depois a próxima guia aparece pra você dar outro nome. <code>{valor}</code> também funciona aqui.</p>
+  <div class="step" id="step" hidden></div>
+
+  <label id="drop" tabindex="0" for="pick">
+    <div><strong>Arraste as guias pra cá</strong><span>ou clique para escolher os PDFs</span></div>
+  </label>
+  <input id="pick" type="file" accept="application/pdf,.pdf" multiple>
+
+  <div class="bar">
+    <div class="sum" id="sum">Nenhuma guia ainda</div>
+    <div class="acts">
+      <button class="btn pri" id="pdfs" disabled>Baixar todas em PDF</button>
+      <button class="btn" id="zip" disabled>Baixar em .zip</button>
+      <button class="btn" id="copy" disabled>Copiar lista de nomes</button>
+      <button class="btn" id="reset" hidden>Recomeçar os nomes</button>
+      <button class="btn" id="clear" disabled>Limpar</button>
+    </div>
+  </div>
+  <ol id="list"><li class="empty" style="display:block">As guias aparecem aqui, na ordem em que você soltar.</li></ol>
+  <div id="msg" role="status"></div>
+
+  <p class="foot">Funciona com guias GRU do PagTesouro. O valor é lido no campo "(=) Valor Total" e conferido com o código de barras. Se os dois não baterem, a guia aparece em amarelo pra você conferir. Se a página não achar o valor, você pode digitar.</p>
+</main>
+
+<script type="module">
+{
+const $=id=>document.getElementById(id);
+const MONEY=/^\d{1,3}(\.\d{3})*,\d{2}$/;
+const items=[];
+let pdfjs=null, downloads=null, mode='todas', busy=false, cur=0;
+const msg=t=>{$('msg').textContent=t};
+
+const vals={todas:$('tpl').value,cada:$('tpl').value};
+try{const t=localStorage.getItem('gru-tpl');if(t)vals.todas=t;const c=localStorage.getItem('gru-tpl-cada');if(c!=null)vals.cada=c;if(localStorage.getItem('gru-mode')==='cada')mode='cada'}catch(e){}
+$('tpl').value=vals[mode];
+function setMode(m){vals[mode]=$('tpl').value;mode=m;$('tpl').value=vals[m];$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m==='cada';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render()}
+$('m-todas').addEventListener('click',()=>setMode('todas'));$('m-cada').addEventListener('click',()=>setMode('cada'));
+$('tpl').addEventListener('input',()=>{vals[mode]=$('tpl').value;try{localStorage.setItem(mode==='cada'?'gru-tpl-cada':'gru-tpl',$('tpl').value)}catch(e){}refresh()});
+
+downloads={save:async({filename,data})=>{
+  const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));
+  const a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  await new Promise(r=>setTimeout(r,400));
+  return {status:'saved'};
+}};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+async function lib(){
+  if(!pdfjs){pdfjs=await import('./pdf.min.js');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdf.worker.min.js',import.meta.url).href}
+  return pdfjs;
+}
+const fmt=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toCents=s=>Math.round(parseFloat(s.replace(/\./g,'').replace(',','.'))*100);
+
+function readGuide(raw){
+  const it=raw.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str.trim(),x:t.transform[4],y:t.transform[5]}));
+  const below=(label,test)=>{
+    const L=it.find(t=>label.test(t.s)); if(!L) return null;
+    const c=it.filter(t=>t!==L&&t.y<L.y&&t.y>L.y-30&&test(t)).sort((a,b)=>b.y-a.y||a.x-b.x);
+    return c[0]?{...c[0],L}:null;
+  };
+  const tot=below(/valor total/i,t=>MONEY.test(t.s));
+  const org=below(/nome da unidade gestora arrecadadora/i,t=>t.x<=it.find(z=>/nome da unidade gestora arrecadadora/i.test(z.s)).x+40&&/[A-Za-zÀ-ú]/.test(t.s));
+  let barra=null;
+  const m=it.map(t=>t.s).join(' ').match(/(\d{11})-\d\s+(\d{11})-\d\s+(\d{11})-\d\s+(\d{11})-\d/);
+  if(m){const d=m.slice(1,5).join(''); if(d[0]==='8') barra=parseInt(d.slice(4,15),10);}
+  return {total:tot?toCents(tot.s):null,barra,orgao:org?org.s:''};
+}
+
+async function addFiles(list){
+  const files=[...list].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(!files.length){msg('Nenhum PDF nesses arquivos.');return}
+  msg('Lendo '+files.length+(files.length>1?' guias…':' guia…'));
+  let lb;
+  try{lb=await lib()}catch(e){msg('Não consegui carregar o leitor de PDF. Recarregue a página e tente de novo.');return}
+  for(const f of files){
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    const g={file:f.name,bytes,cents:null,warn:'',orgao:'',custom:null};
+    try{
+      const task=lb.getDocument({data:bytes.slice(0),verbosity:0});const doc=await task.promise;
+      const page=await doc.getPage(1);
+      const r=readGuide((await page.getTextContent()).items);
+      try{await task.destroy()}catch(e){}
+      g.orgao=r.orgao;
+      if(r.total!=null){g.cents=r.total;if(r.barra!=null&&r.barra!==r.total)g.warn='O valor total (R$ '+fmt(r.total)+') não bate com o código de barras (R$ '+fmt(r.barra)+'). Confira na guia.';}
+      else if(r.barra!=null){g.cents=r.barra;g.warn='Não achei o campo "Valor Total". Usei o valor do código de barras. Confira na guia.';}
+      else g.warn='Não consegui ler o valor desta guia. Digite o valor abaixo.';
+    }catch(e){g.warn='Não consegui abrir este PDF. Digite o valor abaixo se for uma guia.'}
+    items.push(g);
+  }
+  msg('');render();
+}
+
+const clean=n=>n.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,' ').trim();
+function fill(t,g){t=(t||'').trim();if(!t)return '';return t.includes('{valor}')?t.split('{valor}').join(fmt(g.cents)):t}
+function names(){
+  const tpl=$('tpl').value;
+  const seen={};
+  return items.map((g,i)=>{
+    if(g.cents==null) return null;
+    let n;
+    if(mode==='todas'){const t=(tpl||'').trim()||'{valor}';n=t.includes('{valor}')?fill(t,g):t+' - R$ '+fmt(g.cents)}
+    else if(g.custom!=null) return g.custom;
+    else if(i===cur) n=fill(tpl,g);
+    else return null;
+    n=clean(n); if(!n) return null;
+    const used=mode==='cada'?items.filter(x=>x.custom).map(x=>x.custom.toLowerCase()):[];
+    const k=n.toLowerCase(); seen[k]=(seen[k]||0)+1;
+    let c=seen[k]; while(used.includes((c>1?n+' ('+c+')':n).toLowerCase()+'.pdf')) c++;
+    if(c>1) n+=' ('+c+')';
+    return n+'.pdf';
+  });
+}
+function pickNext(from){from=Math.max(0,from||0);
+  const n=items.length;
+  for(let k=0;k<n;k++){const i=(from+k)%n;const g=items[i];if(g.cents!=null&&g.custom==null){cur=i;return}}
+  cur=-1;
+}
+
+function renderStep(N){
+  const st=$('step');st.textContent='';
+  st.hidden=!(mode==='cada'&&items.length);
+  if(st.hidden) return;
+  const g=items[cur];
+  if(cur<0||!g){
+    st.className='step done';
+    const t=document.createElement('div');t.className='o';
+    const done=items.filter(x=>x.custom).length;
+    t.textContent=done?'Todas as guias com valor já foram baixadas ('+done+').':'Nenhuma guia com valor pra baixar.';
+    st.append(t);return;
+  }
+  st.className='step';
+  const a=document.createElement('div');
+  const k=document.createElement('div');k.className='k';
+  const pos=items.filter(x=>x.cents!=null&&x.custom==null).length;
+  k.textContent='Guia '+(cur+1)+' de '+items.length+' · faltam '+pos;
+  const o=document.createElement('div');o.className='o';o.textContent=g.orgao||g.file;
+  a.append(k,o);
+  const v=document.createElement('div');v.className='v';v.textContent='R$ '+fmt(g.cents);
+  const as=document.createElement('div');as.className='as';as.id='as';
+  const sa=document.createElement('div');sa.className='sa';
+  const dl=document.createElement('button');dl.className='btn pri';dl.id='dl-one';dl.textContent='Baixar esta guia';
+  dl.addEventListener('click',downloadCurrent);
+  const sk=document.createElement('button');sk.className='btn';sk.textContent='Pular esta guia';
+  sk.addEventListener('click',()=>{const from=cur;pickNext(cur+1);if(cur===from)msg('Essa é a única guia que falta.');render()});
+  sa.append(dl,sk);
+  st.append(a,v,as,sa);
+  updateStep(N);
+}
+function updateStep(N){
+  const as=$('as'),dl=$('dl-one');if(!as||!dl)return;
+  const n=N[cur];as.textContent='';
+  if(n){as.append('Vai salvar como: ');const b=document.createElement('b');b.textContent=n;as.append(b)}
+  else as.textContent='Escreva o nome do arquivo no campo acima.';
+  dl.disabled=!n||!downloads||busy;
+  dl.title=downloads?'':'O download não está disponível nesta visualização.';
+}
+async function downloadCurrent(){
+  const N=names(),g=items[cur],n=N[cur];
+  if(!g||!n||!downloads||busy)return;
+  busy=true;updateStep(N);
+  const r=await save(n,new Blob([g.bytes],{type:'application/pdf'}));
+  busy=false;
+  if(r==='ok'){g.custom=n;pickNext(cur+1);render();const f=$('tpl');f.focus();f.select();msg('Salvo: '+n+(cur>=0?'. Agora dê o nome da próxima guia.':''))}
+  else updateStep(names());
+}
+
+function render(){
+  const L=$('list'), N=names();
+  if(mode==='cada'&&(cur<0||!items[cur]||items[cur].custom!=null||items[cur].cents==null))pickNext(Math.max(cur,0));
+  const N2=names();
+  L.textContent='';
+  if(!items.length){const li=document.createElement('li');li.className='empty';li.style.display='block';li.textContent='As guias aparecem aqui, na ordem em que você soltar.';L.append(li)}
+  items.forEach((g,i)=>{
+    const li=document.createElement('li'); if(g.cents==null) li.className='err'; if(mode==='cada'&&i===cur) li.className='cur';
+    const a=document.createElement('div');
+    const nm=document.createElement('div');nm.className='nm';nm.dataset.i=i;
+    if(mode==='cada'){
+      if(g.custom){nm.textContent=g.custom}
+      else if(i===cur){nm.textContent=N2[i]||'Escreva o nome no campo acima';const t=document.createElement('div');t.className='tag';t.textContent='Guia atual';a.append(t)}
+      else nm.textContent=g.cents==null?'Sem valor ainda':'Aguardando nome';
+      if(g.custom){const t=document.createElement('div');t.className='tag';t.textContent='Baixada';a.append(t)}
+    } else nm.textContent=N2[i]||'Sem valor ainda';
+    const mt=document.createElement('div');mt.className='meta';mt.textContent=(g.orgao?g.orgao+' · ':'')+'arquivo original: '+g.file;
+    a.append(nm,mt);
+    const v=document.createElement('div');v.className='val';v.textContent=g.cents==null?'—':'R$ '+fmt(g.cents);
+    li.append(a,v);
+    if(g.warn){const w=document.createElement('div');w.className='warn';w.textContent=g.warn;li.append(w)}
+    if(g.cents==null||g.warn){
+      const e=document.createElement('div');e.className='edit';
+      const inp=document.createElement('input');inp.inputMode='decimal';inp.placeholder='ex.: 3.002,14';inp.setAttribute('aria-label','Valor da guia '+g.file);
+      if(g.cents!=null) inp.value=fmt(g.cents);
+      const ok=document.createElement('button');ok.className='btn mini';ok.textContent='Usar este valor';
+      ok.addEventListener('click',()=>{const s=inp.value.trim().replace(/^R\$\s*/,'');const c=/^\d+(\.\d{3})*(,\d{1,2})?$/.test(s)?toCents(s.includes(',')?s:s+',00'):NaN;if(!(c>0)){msg('Valor inválido. Use o formato 3.002,14.');return}g.cents=c;g.warn='';render()});
+      e.append(inp,ok);li.append(e);
+    }
+    const ra=document.createElement('div');ra.className='row-acts';
+    if(mode==='todas'){
+      if(downloads&&N2[i]){const b=document.createElement('button');b.className='btn mini';b.textContent='Baixar este PDF';b.addEventListener('click',()=>save(N2[i],new Blob([g.bytes],{type:'application/pdf'})));ra.append(b)}
+    } else if(g.cents!=null){
+      if(g.custom){
+        if(downloads){const b=document.createElement('button');b.className='btn mini';b.textContent='Baixar de novo';b.addEventListener('click',()=>save(g.custom,new Blob([g.bytes],{type:'application/pdf'})));ra.append(b)}
+        const r=document.createElement('button');r.className='btn mini';r.textContent='Dar outro nome';r.addEventListener('click',()=>{g.custom=null;cur=i;render();$('tpl').focus()});ra.append(r);
+      } else if(i!==cur){const b=document.createElement('button');b.className='btn mini';b.textContent='Nomear esta agora';b.addEventListener('click',()=>{cur=i;render();$('tpl').focus()});ra.append(b)}
+    }
+    const rm=document.createElement('button');rm.className='btn mini';rm.textContent='Remover';rm.addEventListener('click',()=>{items.splice(i,1);if(cur>i)cur--;render()});ra.append(rm);
+    li.append(ra);
+    L.append(li);
+  });
+  const ok=items.filter(g=>g.cents!=null), sum=ok.reduce((s,g)=>s+g.cents,0);
+  const S=$('sum');S.textContent='';
+  if(items.length){S.append(ok.length+' de '+items.length+(items.length>1?' guias':' guia')+' com valor · total ');const b=document.createElement('b');b.textContent='R$ '+fmt(sum);S.append(b)}
+  else S.textContent='Nenhuma guia ainda';
+  const todas=mode==='todas';
+  $('pdfs').hidden=$('zip').hidden=!todas;
+  $('zip').disabled=$('pdfs').disabled=!ok.length||!downloads||busy;
+  $('zip').title=$('pdfs').title=downloads?'':'O download não está disponível nesta visualização. Abra a página no claude.ai.';
+  $('copy').disabled=!N2.some(Boolean);$('clear').disabled=!items.length;
+  $('reset').hidden=todas||!items.some(g=>g.custom!=null);
+  renderStep(N2);
+}
+function refresh(){
+  const N=names();
+  if(mode==='todas') document.querySelectorAll('.nm').forEach(e=>{e.textContent=N[+e.dataset.i]||'Sem valor ainda'});
+  else{const e=document.querySelector('.nm[data-i="'+cur+'"]');if(e)e.textContent=N[cur]||'Escreva o nome no campo acima';updateStep(N)}
+}
+
+async function save(name,data,quiet){
+  try{await downloads.save({filename:name,data});if(!quiet)msg('Salvo: '+name);return 'ok'}
+  catch(e){const c=e&&e.code;if(c==='rate_limited'&&quiet)return 'retry';msg(c==='declined'?'Download cancelado.':c==='rate_limited'?'Já tem um download esperando confirmação. Tente de novo em instantes.':c==='host_unavailable'?'Este app não salva arquivos. Abra a página no navegador ou no computador.':'Não foi possível baixar aqui.');return c||'erro'}
+}
+
+/* ZIP sem compressão (os PDFs já são comprimidos) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function makeZip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  for(const f of files){
+    const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);
+    off+=30+nm.length+sz;
+  }
+  const cs=cen.reduce((s,p)=>s+p.length,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+window.__gru={readGuide,makeZip,names,items,addFiles,setMode,get cur(){return cur}};
+
+$('pdfs').addEventListener('click',async()=>{
+  const N=names(),list=items.map((g,i)=>N[i]?{name:N[i],data:g.bytes}:null).filter(Boolean);
+  if(!list.length)return;
+  busy=true;render();let n=0;
+  for(const [k,f] of list.entries()){
+    msg('Baixando '+(k+1)+' de '+list.length+': '+f.name);
+    let r=await save(f.name,new Blob([f.data],{type:'application/pdf'}),true);
+    for(let t=0;r==='retry'&&t<10;t++){await new Promise(z=>setTimeout(z,800));r=await save(f.name,new Blob([f.data],{type:'application/pdf'}),true)}
+    if(r==='ok')n++;else if(r==='declined')continue;else break;
+  }
+  busy=false;render();
+  msg(n===list.length?'Pronto: '+n+(n>1?' PDFs baixados.':' PDF baixado.'):n+' de '+list.length+' PDFs baixados.');
+});
+$('zip').addEventListener('click',()=>{
+  const N=names(),files=items.map((g,i)=>N[i]?{name:N[i],data:g.bytes}:null).filter(Boolean);
+  if(files.length) save('Guias renomeadas.zip',makeZip(files));
+});
+$('copy').addEventListener('click',async()=>{
+  const t=names().filter(Boolean).map(n=>n.replace(/\.pdf$/,'')).join('\n');
+  try{await navigator.clipboard.writeText(t);msg('Lista copiada.')}catch(e){msg('Não consegui copiar automaticamente.')}
+});
+$('reset').addEventListener('click',()=>{items.forEach(g=>g.custom=null);cur=0;pickNext(0);render();msg('Os nomes foram apagados. Comece de novo pela primeira guia.')});
+$('clear').addEventListener('click',()=>{items.length=0;cur=0;render();msg('')});
+$('tpl').addEventListener('keydown',e=>{if(e.key==='Enter'&&mode==='cada'){e.preventDefault();downloadCurrent()}});
+$('pick').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const D=$('drop');
+D.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pick').click()}});
+['dragenter','dragover'].forEach(t=>D.addEventListener(t,e=>{e.preventDefault();D.classList.add('on')}));
+['dragleave','drop'].forEach(t=>D.addEventListener(t,e=>{e.preventDefault();D.classList.remove('on')}));
+D.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>e.preventDefault());
+setMode(mode);
+}
+</script>
+</body>
+</html>
