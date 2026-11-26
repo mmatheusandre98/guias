@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Renomeador de Guias GRU</title>
+<title>Renomear Guias</title>
 <meta name="description" content="Renomeia guias GRU em PDF com o valor de cada uma. Tudo roda no seu navegador.">
 <meta name="theme-color" content="#1d5fd6">
 <link rel="manifest" href="manifest.webmanifest">
@@ -135,6 +135,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
 #msg{min-height:1.5em;margin-top:12px;font-size:14px;color:var(--mute)}
 .empty{color:var(--mute);padding:18px 10px;border-bottom:1px solid var(--line)}
 .foot{font-size:13px;color:var(--mute);margin:22px 4px 0}
+.credit{font-size:12px;line-height:1.5;color:var(--mute);text-align:right;margin:18px 4px 0;opacity:.85}
 @media(max-width:600px){#list>li.row{grid-template-columns:auto minmax(0,1fr)}.row .val{grid-column:2;grid-row:auto;text-align:left}}
 @media(prefers-reduced-motion:reduce){#drop,.btn,.box,#list>li.row.pick{transition:none}}
 </style>
@@ -142,7 +143,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
 <body>
 <header class="hero">
  <div class="wrap">
-  <h1>Renomeador de guias GRU</h1>
+  <h1>Renomear Guias</h1>
   <p class="sub">Coloque o valor de cada guia no nome do arquivo em poucos cliques.</p>
   <ol class="how">
     <li><i class="n">1</i><b>Escolha o modo</b><span><em>Mesmo nome para todas</em> ou <em>Nome diferente para cada guia</em>.</span></li>
@@ -196,6 +197,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
  </section>
 
   <p class="foot">Funciona com guias GRU do PagTesouro. O valor é lido no campo "(=) Valor Total" e conferido com o código de barras. Se os dois não baterem, a guia aparece em amarelo pra você conferir. Se a página não achar o valor, você pode digitar.</p>
+  <p class="credit">Feito por: Matheus André dos Santos Mendonça<br>ID: 51612119</p>
 </main>
 
 <script type="module">
