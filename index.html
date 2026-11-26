@@ -147,7 +147,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
   <p class="sub">Coloque o valor de cada guia no nome do arquivo em poucos cliques.</p>
   <ol class="how">
     <li><i class="n">1</i><b>Escolha o modo</b><span><em>Mesmo nome para todas</em> ou <em>Nome diferente para cada guia</em>.</span></li>
-    <li><i class="n">2</i><b>Cole o processo</b><span>É só colar o número do processo. Pode ser com as barras, como <span style="white-space:nowrap">SEI-040014/000880/2026,</span> que elas são retiradas sozinhas. Depois clique em Guia Judicial ou GRE.</span></li>
+    <li><i class="n">2</i><b>Cole o processo</b><span>É só colar o número do processo. Pode ser com as barras, como <span style="white-space:nowrap">SEI-040014/000880/2026,</span> que elas são retiradas sozinhas. Depois clique em Guia Judicial, GRE ou GRU.</span></li>
     <li><i class="n">3</i><b>Adicione as guias</b><span>Arraste os PDFs para a área tracejada ou clique nela. O valor entra sozinho.</span></li>
     <li><i class="n">4</i><b>Baixe os PDFs</b><span>Duas opções: <em>todas de uma vez</em>, no botão <em>Baixar todas em PDF</em>, ou <em>uma de cada vez</em>, no botão de baixar de cada guia.</span></li>
   </ol>
@@ -169,10 +169,11 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
       <div class="tipo" role="radiogroup" aria-label="Tipo da guia">
         <button type="button" role="radio" data-tipo="Guia Judicial" aria-checked="true">Guia Judicial</button>
         <button type="button" role="radio" data-tipo="GRE" aria-checked="false">GRE</button>
+        <button type="button" role="radio" data-tipo="GRU" aria-checked="false">GRU</button>
       </div>
     </div>
   </div>
-  <p class="hint" id="hint-todas">Digite ou cole o número do processo do jeito que vem (ex.: SEI-040014/000880/2026) e escolha <b>Guia Judicial</b> ou <b>GRE</b>. O valor de cada guia e o <code>.pdf</code> entram sozinhos.</p>
+  <p class="hint" id="hint-todas">Digite ou cole o número do processo do jeito que vem (ex.: SEI-040014/000880/2026) e escolha <b>Guia Judicial</b>, <b>GRE</b> ou <b>GRU</b>. O valor de cada guia e o <code>.pdf</code> entram sozinhos.</p>
   <p class="hint" id="hint-cada" hidden>Cada guia da lista tem o próprio nome, preenchido a partir do número do processo acima. Altere o nome direto na guia destacada e clique em <b>Salvar</b> (ou aperte Enter). Pode colar o número do processo do jeito que vem (ex.: SEI-040014/000880/2026). A próxima é selecionada sozinha. No fim, baixe todas de uma vez.</p>
 
   <div id="work" hidden>
@@ -209,15 +210,15 @@ let pdfjs=null, downloads=null, mode='todas', busy=false, cur=0;
 const msg=t=>{$('msg').textContent=t};
 
 let tipo='Guia Judicial';
-const strip=t=>t.replace(/\s*-\s*(Guia Judicial|GRE)\s*$/i,'');
-try{if(localStorage.getItem('gru-mode')==='cada')mode='cada';const k=localStorage.getItem('gru-tipo');if(k==='GRE'||k==='Guia Judicial')tipo=k}catch(e){}
+const strip=t=>t.replace(/\s*-\s*(Guia Judicial|GRE|GRU)\s*$/i,'');
+try{if(localStorage.getItem('gru-mode')==='cada')mode='cada';const k=localStorage.getItem('gru-tipo');if(k==='GRE'||k==='GRU'||k==='Guia Judicial')tipo=k}catch(e){}
 const procDigits=v=>(v||'').replace(/\s*-\s*Guia\b.*$/i,'').replace(/^\s*SEI\s*-?\s*/i,'').replace(/[\/]/g,' ').replace(/\s+/g,' ').trim();
 const procFull=v=>{const d=procDigits(v);return d?'SEI - '+d+' - Guia - R$ {valor}':''};
 const fullTpl=()=>{const p=procFull($('tpl').value);return p?p+' - '+tipo:''};
 function sizeProc(){const f=$('tpl');if(!('fieldSizing' in f.style))f.size=Math.max(f.value.length,f.placeholder.length)+2}
 function setTipo(t){tipo=t;document.querySelectorAll('.tipo button').forEach(b=>b.setAttribute('aria-checked',b.dataset.tipo===t));try{localStorage.setItem('gru-tipo',t)}catch(e){}}
 setTipo(tipo);
-document.querySelectorAll('.tipo button').forEach(b=>{b.addEventListener('click',()=>{setTipo(b.dataset.tipo);refresh();if(mode==='cada')$('tpl').focus()});b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const o=[...document.querySelectorAll('.tipo button')].find(x=>x!==b);o.focus();o.click()}})});
+document.querySelectorAll('.tipo button').forEach(b=>{b.addEventListener('click',()=>{setTipo(b.dataset.tipo);refresh();if(mode==='cada')$('tpl').focus()});b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const all=[...document.querySelectorAll('.tipo button')],k=all.indexOf(b),o=all[(k+(e.key==='ArrowRight'?1:all.length-1))%all.length];o.focus();o.click()}})});
 function setMode(m){mode=m;$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m==='cada';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render();if(m==='cada'&&items.length)focusProc()}
 $('m-todas').addEventListener('click',()=>setMode('todas'));$('m-cada').addEventListener('click',()=>setMode('cada'));
 $('tpl').addEventListener('input',e=>{procInput($('tpl'),e,'',true);sizeProc();refresh()});
@@ -329,8 +330,8 @@ function focusProc(){
 }
 function choose(i){cur=i;render();focusProc();const c=document.querySelector('#list>li.cur');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',behavior:'smooth'})}
 const baseName=g=>g.draft!=null?g.draft:clean(fill(fullTpl(),g));
-const tipoOf=n=>/-\s*GRE\s*$/i.test(n||'')?'GRE':/-\s*Guia Judicial\s*$/i.test(n||'')?'Guia Judicial':'';
-const withTipo=(n,t)=>/\s*-\s*(Guia Judicial|GRE)\s*$/i.test(n)?n.replace(/\s*-\s*(Guia Judicial|GRE)\s*$/i,' - '+t):(n?n+' - '+t:t);
+const tipoOf=n=>{const m=/-\s*(Guia Judicial|GRE|GRU)\s*$/i.exec(n||'');return m?({'guia judicial':'Guia Judicial','gre':'GRE','gru':'GRU'})[m[1].toLowerCase()]:''};
+const withTipo=(n,t)=>/\s*-\s*(Guia Judicial|GRE|GRU)\s*$/i.test(n)?n.replace(/\s*-\s*(Guia Judicial|GRE|GRU)\s*$/i,' - '+t):(n?n+' - '+t:t);
 const pdfBlob=g=>new Blob([g.bytes],{type:'application/pdf'});
 function setLine(line,label,name,empty){line.textContent='';if(name){line.append(label+' ');line.append(el('b','',name))}else line.textContent=empty}
 
@@ -388,7 +389,7 @@ function render(){
       inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(cur===i)saveCurrent()}});
       own.append(inp,el('span','ext','.pdf'));
       const mt=el('div','mtipo');mt.setAttribute('role','radiogroup');mt.setAttribute('aria-label','Tipo da guia '+(i+1));
-      ['Guia Judicial','GRE'].forEach(t=>{const b=el('button','',t);b.type='button';b.dataset.tipo=t;b.setAttribute('role','radio');b.setAttribute('aria-checked',tipoOf(inp.value)===t);
+      ['Guia Judicial','GRE','GRU'].forEach(t=>{const b=el('button','',t);b.type='button';b.dataset.tipo=t;b.setAttribute('role','radio');b.setAttribute('aria-checked',tipoOf(inp.value)===t);
         b.addEventListener('click',()=>{g.draft=withTipo(inp.value.trim(),t);if(cur!==i){choose(i);return}inp.value=g.draft;refresh();inp.focus()});mt.append(b)});
       own.append(mt);
       info.append(own);
