@@ -308,8 +308,22 @@
 <details><summary>Apareceu “Faça o login no Flexvision e depois clique de novo”</summary><div>
   Você clicou no botão na tela de login. Entre com seu usuário e senha e clique no botão outra vez.</div></details>
 
+<details><summary>O arquivo ficou com “(1)”, “(2)”, “(3)” no nome</summary><div>
+  <p style="margin-top:0">Isso acontece quando o navegador não deixa o botão substituir o arquivo antigo. Resolva assim:</p>
+  <ol>
+    <li><b>Reinstale o botão:</b> apague o <b>📊 Relatório PD</b> antigo da barra de favoritos e arraste o botão verde desta página de novo (versões antigas do botão não substituíam o arquivo).</li>
+    <li>Ao clicar em <b>Gerar</b>, tem que abrir a janela <b>Salvar como</b>. Clique em <b>Salvar</b> e, se perguntar se quer substituir, em <b>Sim</b>.</li>
+    <li>Se mesmo assim aparecer um aviso dizendo que o navegador <b>não deixou substituir o arquivo</b>, ative a opção abaixo no navegador. Assim, no final do processo, abre a janela de salvar e você escolhe <b>Substituir</b>:
+      <ul>
+        <li><b>Chrome:</b> menu <b>⋮</b> (canto de cima, à direita) → <b>Configurações</b> → <b>Downloads</b> → ative <b>“Perguntar onde salvar cada arquivo antes de fazer o download”</b>.</li>
+        <li><b>Edge:</b> menu <b>…</b> (canto de cima, à direita) → <b>Configurações</b> → <b>Downloads</b> → ative <b>“Perguntar onde salvar cada arquivo”</b>.</li>
+      </ul>
+    </li>
+    <li>Depois, pode apagar da pasta Downloads os arquivos repetidos com “(1)”, “(2)”…</li>
+  </ol></div></details>
+
 <details><summary>Não abriu a janela “Salvar como”</summary><div>
-  Alguns navegadores não têm essa janela. Nesse caso a planilha é salva direto na pasta de downloads do navegador. Se já existir um arquivo com o mesmo nome, o navegador pode colocar “(1)” no final. Para evitar isso, use o <b>Chrome</b> ou o <b>Edge</b> atualizados.</div></details>
+  Reinstale o botão (apague o favorito antigo e arraste o desta página de novo). Se continuar sem abrir, siga o passo 3 da dúvida acima, ativando a opção de perguntar onde salvar nas configurações do navegador.</div></details>
 
 <details><summary>Cliquei em Cancelar na janela de salvar</summary><div>
   O botão entende que você desistiu e para por ali. É só clicar em <b>📊 Relatório PD</b> de novo.</div></details>
@@ -595,7 +609,7 @@
   /* ---------- escolher o mês ---------- */
   const hoje = new Date();
   const NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-  let arquivoDestino = null;
+  let arquivoDestino = null, motivoSalvar = '';
   const mes = await new Promise(res => {
     const f = document.createElement('div');
     f.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483647;display:flex;align-items:center;justify-content:center;font-family:Segoe UI,Arial,sans-serif';
@@ -631,8 +645,8 @@
         try {
           arquivoDestino = await window.showSaveFilePicker({ id: 'relatorioPD', startIn: 'downloads', suggestedName: nome,
             types: [{ description: 'Planilha do Excel', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] });
-        } catch (e) { if (e && e.name === 'AbortError') { fecha(null); return; } arquivoDestino = null; }
-      }
+        } catch (e) { if (e && e.name === 'AbortError') { fecha(null); return; } arquivoDestino = null; motivoSalvar = (e && (e.name + ': ' + e.message)) || 'erro desconhecido'; }
+      } else motivoSalvar = 'este navegador não permite escolher onde salvar';
       fecha(v);
     };
     f.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(null); });
@@ -718,7 +732,10 @@
     const conv = await xlsParaXlsx(dados);
     let salvo = false;
     if (arquivoDestino) {
-      try { const wr = await arquivoDestino.createWritable(); await wr.write(conv.blob); await wr.close(); salvo = true; } catch (e) { salvo = false; }
+      try {
+        if (arquivoDestino.requestPermission && (await arquivoDestino.queryPermission({ mode: 'readwrite' })) !== 'granted') await arquivoDestino.requestPermission({ mode: 'readwrite' });
+        const wr = await arquivoDestino.createWritable(); await wr.write(conv.blob); await wr.close(); salvo = true;
+      } catch (e) { salvo = false; motivoSalvar = (e && (e.name + ': ' + e.message)) || 'erro ao gravar'; }
     }
     if (!salvo) {
       const a = document.createElement('a');
@@ -726,7 +743,12 @@
       a.download = nomeArq + '.xlsx';
       document.body.appendChild(a); a.click(); a.remove();
     }
-    avisar('pronto! Salvo como "' + (arquivoDestino && salvo ? arquivoDestino.name : nomeArq + '.xlsx') + '".');
+    if (salvo) avisar('pronto! "' + arquivoDestino.name + '" salvo (substituindo o antigo, se existia).');
+    else {
+      avisar('pronto! Baixado como "' + nomeArq + '.xlsx".');
+      alert('Relatório PD: o navegador não deixou substituir o arquivo sozinho (' + motivoSalvar + '), então ele foi baixado normalmente e pode ficar com "(1)" no nome.\n\n' +
+        'Para corrigir, nas Configurações do navegador → Downloads, ative "Perguntar onde salvar cada arquivo antes de baixar". Assim, no final aparece a janela de salvar e você escolhe Substituir.');
+    }
     setTimeout(() => aviso.remove(), 10000);
   } catch (e) {
     soltar();
