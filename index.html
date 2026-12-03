@@ -113,6 +113,13 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
 .bq label.need input{border-color:var(--acc)}
 .bq-t{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
 @media(max-width:520px){.bq label.w2{grid-column:auto}}
+#bq-all{margin-bottom:4px}
+#bq-all .bq{margin-top:6px}
+#bq-all .bq label{display:flex;margin:0}
+#bq-all .bq input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);font:600 15px/1.4 inherit;font-family:inherit}
+#bq-all .bq input:focus{border-color:var(--acc)}
+#bq-all .bq-t{grid-column:auto;align-self:end;margin:0}
+#bq-all .bq-t .btn{width:100%}
 #list>li.row.pick{cursor:pointer;transition:border-color .15s,background .15s}
 #list>li.row.pick:hover{border-color:var(--acc);background:var(--soft)}
 #list>li.row.pick:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -184,7 +191,15 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
     </div>
   </div>
   <p class="hint" id="hint-todas">Digite ou cole o número do processo do jeito que vem (ex.: SEI-040014/000880/2026) e escolha <b>Guia Judicial</b>, <b>GRE</b> ou <b>GRU</b>. O valor de cada guia e o <code>.pdf</code> entram sozinhos.</p>
-  <p class="hint" id="hint-bloq" hidden>Para guias de bloqueio judicial. O <b>nome da pessoa</b>, o <b>processo</b>, a <b>competência</b> e o <b>valor da guia</b> são lidos da própria guia. Você só preenche o <b>início do bloqueio</b> e o <b>valor da dívida</b> em cada guia e escolhe Guia Judicial, GRE, GRU ou Guia. O nome fica assim: <i>NOME - PROCESSO (INÍCIO DO BLOQUEIO - R$ DÍVIDA) COMPETÊNCIA - R$ VALOR - Guia</i>.</p>
+  <div class="box" id="bq-all" hidden>
+    <label for="bq-all-ini">Mesmo início do bloqueio e valor da dívida para todas as guias</label>
+    <div class="bq bq-top">
+      <label>Início do bloqueio<input id="bq-all-ini" inputmode="numeric" autocomplete="off" placeholder="ex.: 07 2026"></label>
+      <label>Valor da dívida (R$)<input id="bq-all-div" inputmode="decimal" autocomplete="off" placeholder="ex.: 24.423,35"></label>
+      <div class="bq-t"><button type="button" class="btn pri" id="bq-apply">Aplicar a todas as guias</button></div>
+    </div>
+  </div>
+  <p class="hint" id="hint-bloq" hidden>Para guias de bloqueio judicial. O <b>nome da pessoa</b>, o <b>processo</b>, a <b>competência</b> e o <b>valor da guia</b> são lidos da própria guia. Você só preenche o <b>início do bloqueio</b> e o <b>valor da dívida</b> em cada guia e escolhe Guia Judicial, GRE, GRU, Guia ou Guia(RP). Se o início do bloqueio e o valor da dívida forem os mesmos em todas as guias, preencha no quadro acima e clique em <b>Aplicar a todas as guias</b>. O nome fica assim: <i>NOME - PROCESSO (INÍCIO DO BLOQUEIO - R$ DÍVIDA) COMPETÊNCIA - R$ VALOR - Guia</i>.</p>
   <p class="hint" id="hint-cada" hidden>Cada guia da lista tem o próprio nome, preenchido a partir do número do processo acima. Altere o nome direto na guia destacada e clique em <b>Salvar</b> (ou aperte Enter). Pode colar o número do processo do jeito que vem (ex.: SEI-040014/000880/2026). A próxima é selecionada sozinha. No fim, baixe todas de uma vez.</p>
 
   <div id="work" hidden>
@@ -221,7 +236,7 @@ let pdfjs=null, downloads=null, mode='todas', busy=false, cur=0;
 const msg=t=>{$('msg').textContent=t};
 
 let tipo='Guia Judicial';
-const BQT=['Guia Judicial','GRE','GRU','Guia'];
+const BQT=['Guia Judicial','GRE','GRU','Guia','Guia(RP)'];
 const strip=t=>t.replace(/\s*-\s*(Guia Judicial|GRE|GRU)\s*$/i,'');
 let bqTipo='Guia';
 try{const md=localStorage.getItem('gru-mode');if(md==='cada'||md==='bloq')mode=md;const bt=localStorage.getItem('bloq-tipo');if(BQT.includes(bt))bqTipo=bt;const k=localStorage.getItem('gru-tipo');if(k==='GRE'||k==='GRU'||k==='Guia Judicial')tipo=k}catch(e){}
@@ -232,7 +247,7 @@ function sizeProc(){const f=$('tpl');if(!('fieldSizing' in f.style))f.size=Math.
 function setTipo(t){tipo=t;document.querySelectorAll('.tipo button').forEach(b=>b.setAttribute('aria-checked',b.dataset.tipo===t));try{localStorage.setItem('gru-tipo',t)}catch(e){}}
 setTipo(tipo);
 document.querySelectorAll('.tipo button').forEach(b=>{b.addEventListener('click',()=>{setTipo(b.dataset.tipo);refresh();if(mode==='cada')$('tpl').focus()});b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const all=[...document.querySelectorAll('.tipo button')],k=all.indexOf(b),o=all[(k+(e.key==='ArrowRight'?1:all.length-1))%all.length];o.focus();o.click()}})});
-function setMode(m){mode=m;$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('m-bloq').setAttribute('aria-pressed',m==='bloq');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m!=='todas';$('hint-bloq').hidden=m!=='bloq';$('box').hidden=m==='bloq';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render();if(m==='cada'&&items.length)focusProc()}
+function setMode(m){mode=m;$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('m-bloq').setAttribute('aria-pressed',m==='bloq');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m!=='todas';$('hint-bloq').hidden=m!=='bloq';$('box').hidden=m==='bloq';$('bq-all').hidden=m!=='bloq';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render();if(m==='cada'&&items.length)focusProc()}
 $('m-todas').addEventListener('click',()=>setMode('todas'));$('m-bloq').addEventListener('click',()=>setMode('bloq'));$('m-cada').addEventListener('click',()=>setMode('cada'));
 $('tpl').addEventListener('input',e=>{procInput($('tpl'),e,'',true);sizeProc();refresh()});
 $('tpl').addEventListener('blur',()=>{const f=$('tpl'),d=procDigits(f.value);const nv=d?'SEI - '+d:'';if(nv!==f.value){f.value=nv;sizeProc();refresh()}});
@@ -295,13 +310,13 @@ async function addFiles(list){
   try{lb=await lib()}catch(e){msg('Não consegui carregar o leitor de PDF. Recarregue a página e tente de novo. Detalhe: '+((e&&e.message)||e));return}
   for(const f of files){
     const bytes=new Uint8Array(await f.arrayBuffer());
-    const g={file:f.name,bytes,cents:null,warn:'',orgao:'',custom:null,b:{nome:'',proc:'',comp:'',ini:'',div:'',tipo:bqTipo}};
+    const g={file:f.name,bytes,cents:null,warn:'',orgao:'',custom:null,b:{nome:'',proc:'',comp:'',ini:bqAll.ini,div:bqAll.div,tipo:bqTipo}};
     try{
       const task=lb.getDocument({data:bytes.slice(0),verbosity:0});const doc=await task.promise;
       const page=await doc.getPage(1);
       const r=readGuide((await page.getTextContent()).items);
       try{await task.destroy()}catch(e){}
-      g.orgao=r.orgao;g.b={...r.bq,ini:'',div:'',tipo:bqTipo};
+      g.orgao=r.orgao;g.b={...r.bq,ini:bqAll.ini,div:bqAll.div,tipo:bqTipo};
       if(r.total!=null){g.cents=r.total;if(r.barra!=null&&r.barra!==r.total)g.warn='O valor total (R$ '+fmt(r.total)+') não bate com o código de barras (R$ '+fmt(r.barra)+'). Confira na guia.';}
       else if(r.barra!=null){g.cents=r.barra;g.warn='Não achei o campo "Valor Total". Usei o valor do código de barras. Confira na guia.';}
       else g.warn='Não consegui ler o valor desta guia. Digite o valor abaixo.';
@@ -362,6 +377,21 @@ function bqUpdate(){
     const d=li.querySelector('.bq-dl');if(d)d.disabled=!N[i]||!downloads||busy});
   $('zip').disabled=$('pdfs').disabled=!N.some(Boolean)||!downloads||busy;$('copy').disabled=!N.some(Boolean);
 }
+/* Quadro "mesmo início do bloqueio e valor da dívida para todas" */
+const bqAll={ini:'',div:''};
+function bqApply(){
+  const iv=$('bq-all-ini').value,dv=$('bq-all-div').value,ini=bqIni(iv),c=bqDiv(dv);
+  if(iv.trim()&&!ini){msg('Início do bloqueio inválido. Use mês e ano, ex.: 07 2026.');$('bq-all-ini').focus();return}
+  if(dv.trim()&&!(c>0)){msg('Valor da dívida inválido. Use o formato 24.423,35.');$('bq-all-div').focus();return}
+  if(!ini&&!(c>0)){msg('Preencha o início do bloqueio e/ou o valor da dívida para aplicar.');$('bq-all-ini').focus();return}
+  if(ini){$('bq-all-ini').value=ini;bqAll.ini=ini}
+  if(c>0){$('bq-all-div').value=fmt(c);bqAll.div=fmt(c)}
+  items.forEach(g=>{if(ini)g.b.ini=ini;if(c>0)g.b.div=fmt(c)});
+  render();
+  msg(items.length?'Aplicado a '+items.length+(items.length>1?' guias.':' guia.')+' As guias que você adicionar depois também já vêm preenchidas.':'Pronto. As guias que você adicionar já vêm preenchidas.');
+}
+$('bq-apply').addEventListener('click',bqApply);
+['bq-all-ini','bq-all-div'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();bqApply()}}));
 function bqFields(g,i){
   const w=el('div','bq');
   const mk=(k,lab,ph,cls,fix)=>{const l=el('label',cls||'');l.dataset.k=k;l.append(lab);const inp=el('input');inp.value=g.b[k];inp.placeholder=ph;inp.spellcheck=false;inp.autocomplete='off';if(k==='div')inp.inputMode='decimal';if(k==='ini'||k==='comp')inp.inputMode='numeric';
