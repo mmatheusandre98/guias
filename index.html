@@ -253,7 +253,18 @@ function readGuide(raw){
   let barra=null;
   const m=it.map(t=>t.s).join(' ').match(/(\d{11})-\d\s+(\d{11})-\d\s+(\d{11})-\d\s+(\d{11})-\d/);
   if(m){const d=m.slice(1,5).join(''); if(d[0]==='8') barra=parseInt(d.slice(4,15),10);}
-  return {total:tot?toCents(tot.s):null,barra,orgao:org?org.s:''};
+  /* Boleto bancário (ex.: guia de depósito judicial do Banco do Brasil): a linha digitável termina com 4 dígitos do vencimento + 10 do valor */
+  let boleto=false;
+  if(barra==null){
+    const b=it.map(t=>t.s).join(' ').match(/\b\d{5}\.?\d{5}\s*\d{5}\.?\d{6}\s*\d{5}\.?\d{6}\s*\d\s*\d{4}(\d{10})\b/);
+    if(b){const v=parseInt(b[1],10); if(v>0){barra=v;boleto=true;}}
+  }
+  let total=tot?toCents(tot.s):null;
+  /* Sem o campo "Valor Total": se o valor do código de barras também aparece escrito na guia, ele está confirmado */
+  if(total==null&&boleto&&it.some(t=>MONEY.test(t.s.replace(/^R\$\s*/,''))&&toCents(t.s.replace(/^R\$\s*/,''))===barra)) total=barra;
+  let orgao=org?org.s:'';
+  if(!orgao){const tj=it.find(t=>/tribunal de justi[çc]a do estado/i.test(t.s)); if(tj) orgao=tj.s.replace(/\s+/g,' ');}
+  return {total,barra,orgao};
 }
 
 async function addFiles(list){
