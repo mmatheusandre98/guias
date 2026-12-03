@@ -104,6 +104,15 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
 .mtipo button{min-height:34px;padding:4px 10px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
 .mtipo button[aria-checked=true]{background:var(--acc);color:var(--accInk)}
 .mtipo button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bq{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 10px;margin-top:10px}
+.bq label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.bq label.w2{grid-column:span 2}
+.bq label.need{color:var(--acc)}
+.bq input{font:600 15px/1.4 inherit;font-family:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-width:0}
+.bq input:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)}
+.bq label.need input{border-color:var(--acc)}
+.bq-t{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+@media(max-width:520px){.bq label.w2{grid-column:auto}}
 #list>li.row.pick{cursor:pointer;transition:border-color .15s,background .15s}
 #list>li.row.pick:hover{border-color:var(--acc);background:var(--soft)}
 #list>li.row.pick:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -146,7 +155,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
   <h1>Renomear Guias</h1>
   <p class="sub">Coloque o valor de cada guia no nome do arquivo em poucos cliques.</p>
   <ol class="how">
-    <li><i class="n">1</i><b>Escolha o modo</b><span><em>Mesmo nome para todas</em> ou <em>Nome diferente para cada guia</em>.</span></li>
+    <li><i class="n">1</i><b>Escolha o modo</b><span><em>Mesmo nome para todas</em>, <em>Nome diferente para cada guia</em> ou <em>Bloqueio Judicial - Guias</em>.</span></li>
     <li><i class="n">2</i><b>Cole o processo</b><span>É só colar o número do processo. Pode ser com as barras, como <span style="white-space:nowrap">SEI-040014/000880/2026,</span> que elas são retiradas sozinhas. Depois clique em Guia Judicial, GRE ou GRU.</span></li>
     <li><i class="n">3</i><b>Adicione as guias</b><span>Arraste os PDFs para a área tracejada ou clique nela. O valor entra sozinho.</span></li>
     <li><i class="n">4</i><b>Baixe os PDFs</b><span>Duas opções: <em>todas de uma vez</em>, no botão <em>Baixar todas em PDF</em>, ou <em>uma de cada vez</em>, no botão de baixar de cada guia.</span></li>
@@ -160,8 +169,9 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
   <div class="modes" role="group" aria-label="Como nomear as guias">
     <button id="m-todas" aria-pressed="true">Mesmo nome para todas</button>
     <button id="m-cada" aria-pressed="false">Nome diferente para cada guia</button>
+    <button id="m-bloq" aria-pressed="false">Bloqueio Judicial - Guias</button>
   </div>
-  <div class="box">
+  <div class="box" id="box">
     <label for="tpl">Nome do arquivo a ser salvo</label>
     <div class="namerow">
       <input id="tpl" autocomplete="off" spellcheck="false" placeholder="Digite aqui o número do processo" aria-describedby="fixo">
@@ -174,6 +184,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
     </div>
   </div>
   <p class="hint" id="hint-todas">Digite ou cole o número do processo do jeito que vem (ex.: SEI-040014/000880/2026) e escolha <b>Guia Judicial</b>, <b>GRE</b> ou <b>GRU</b>. O valor de cada guia e o <code>.pdf</code> entram sozinhos.</p>
+  <p class="hint" id="hint-bloq" hidden>Para guias de bloqueio judicial. O <b>nome da pessoa</b>, o <b>processo</b>, a <b>competência</b> e o <b>valor da guia</b> são lidos da própria guia. Você só preenche o <b>início do bloqueio</b> e o <b>valor da dívida</b> em cada guia e escolhe Guia Judicial, GRE, GRU ou Guia. O nome fica assim: <i>NOME - PROCESSO (INÍCIO DO BLOQUEIO - R$ DÍVIDA) COMPETÊNCIA - R$ VALOR - Guia</i>.</p>
   <p class="hint" id="hint-cada" hidden>Cada guia da lista tem o próprio nome, preenchido a partir do número do processo acima. Altere o nome direto na guia destacada e clique em <b>Salvar</b> (ou aperte Enter). Pode colar o número do processo do jeito que vem (ex.: SEI-040014/000880/2026). A próxima é selecionada sozinha. No fim, baixe todas de uma vez.</p>
 
   <div id="work" hidden>
@@ -197,7 +208,7 @@ main.wrap{margin-top:clamp(-56px,-6vw,-40px);padding-bottom:40px}
   <div id="msg" role="status"></div>
  </section>
 
-  <p class="foot">Funciona com guias GRU do PagTesouro. O valor é lido no campo "(=) Valor Total" e conferido com o código de barras. Se os dois não baterem, a guia aparece em amarelo pra você conferir. Se a página não achar o valor, você pode digitar.</p>
+  <p class="foot">Funciona com guias GRU do PagTesouro e com guias de depósito judicial do TJ-RJ (boleto do Banco do Brasil). O valor é lido no campo "(=) Valor Total" e conferido com o código de barras. Se os dois não baterem, a guia aparece em amarelo pra você conferir. Se a página não achar o valor, você pode digitar.</p>
   <p class="credit">Feito por: Matheus André dos Santos Mendonça<br>ID: 51612119</p>
 </main>
 
@@ -210,8 +221,10 @@ let pdfjs=null, downloads=null, mode='todas', busy=false, cur=0;
 const msg=t=>{$('msg').textContent=t};
 
 let tipo='Guia Judicial';
+const BQT=['Guia Judicial','GRE','GRU','Guia'];
 const strip=t=>t.replace(/\s*-\s*(Guia Judicial|GRE|GRU)\s*$/i,'');
-try{if(localStorage.getItem('gru-mode')==='cada')mode='cada';const k=localStorage.getItem('gru-tipo');if(k==='GRE'||k==='GRU'||k==='Guia Judicial')tipo=k}catch(e){}
+let bqTipo='Guia';
+try{const md=localStorage.getItem('gru-mode');if(md==='cada'||md==='bloq')mode=md;const bt=localStorage.getItem('bloq-tipo');if(BQT.includes(bt))bqTipo=bt;const k=localStorage.getItem('gru-tipo');if(k==='GRE'||k==='GRU'||k==='Guia Judicial')tipo=k}catch(e){}
 const procDigits=v=>(v||'').replace(/\s*-\s*Guia\b.*$/i,'').replace(/^\s*SEI\s*-?\s*/i,'').replace(/[\/]/g,' ').replace(/\s+/g,' ').trim();
 const procFull=v=>{const d=procDigits(v);return d?'SEI - '+d+' - Guia - R$ {valor}':''};
 const fullTpl=()=>{const p=procFull($('tpl').value);return p?p+' - '+tipo:''};
@@ -219,8 +232,8 @@ function sizeProc(){const f=$('tpl');if(!('fieldSizing' in f.style))f.size=Math.
 function setTipo(t){tipo=t;document.querySelectorAll('.tipo button').forEach(b=>b.setAttribute('aria-checked',b.dataset.tipo===t));try{localStorage.setItem('gru-tipo',t)}catch(e){}}
 setTipo(tipo);
 document.querySelectorAll('.tipo button').forEach(b=>{b.addEventListener('click',()=>{setTipo(b.dataset.tipo);refresh();if(mode==='cada')$('tpl').focus()});b.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const all=[...document.querySelectorAll('.tipo button')],k=all.indexOf(b),o=all[(k+(e.key==='ArrowRight'?1:all.length-1))%all.length];o.focus();o.click()}})});
-function setMode(m){mode=m;$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m==='cada';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render();if(m==='cada'&&items.length)focusProc()}
-$('m-todas').addEventListener('click',()=>setMode('todas'));$('m-cada').addEventListener('click',()=>setMode('cada'));
+function setMode(m){mode=m;$('m-todas').setAttribute('aria-pressed',m==='todas');$('m-cada').setAttribute('aria-pressed',m==='cada');$('m-bloq').setAttribute('aria-pressed',m==='bloq');$('hint-cada').hidden=m!=='cada';$('hint-todas').hidden=m!=='todas';$('hint-bloq').hidden=m!=='bloq';$('box').hidden=m==='bloq';if(m==='cada')pickNext(cur);try{localStorage.setItem('gru-mode',m)}catch(e){}render();if(m==='cada'&&items.length)focusProc()}
+$('m-todas').addEventListener('click',()=>setMode('todas'));$('m-bloq').addEventListener('click',()=>setMode('bloq'));$('m-cada').addEventListener('click',()=>setMode('cada'));
 $('tpl').addEventListener('input',e=>{procInput($('tpl'),e,'',true);sizeProc();refresh()});
 $('tpl').addEventListener('blur',()=>{const f=$('tpl'),d=procDigits(f.value);const nv=d?'SEI - '+d:'';if(nv!==f.value){f.value=nv;sizeProc();refresh()}});
 sizeProc();
@@ -264,7 +277,14 @@ function readGuide(raw){
   if(total==null&&boleto&&it.some(t=>MONEY.test(t.s.replace(/^R\$\s*/,''))&&toCents(t.s.replace(/^R\$\s*/,''))===barra)) total=barra;
   let orgao=org?org.s:'';
   if(!orgao){const tj=it.find(t=>/tribunal de justi[çc]a do estado/i.test(t.s)); if(tj) orgao=tj.s.replace(/\s+/g,' ');}
-  return {total,barra,orgao};
+  /* Dados para o modo Bloqueio Judicial: junta os textos em linhas e procura réu, processo e competência */
+  const rows=[];[...it].sort((a,b)=>b.y-a.y||a.x-b.x).forEach(t=>{const r=rows.find(r=>Math.abs(r.y-t.y)<2);r?r.a.push(t):rows.push({y:t.y,a:[t]})});
+  const all=rows.map(r=>r.a.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ').replace(/\s+/g,' ').trim()).join('\n');
+  const mn=/(?:R[ée]u|Executad[oa]|Devedor[a]?)\s*:\s*([^\n]+)/i.exec(all);
+  const mp=/Processo\s*:?\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i.exec(all)||/\b(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})\b/.exec(all);
+  const mc=/compet[êe]ncia\s*:?\s*(\d{1,2})\s*[\/\-. ]?\s*(\d{4})/i.exec(all);
+  const bq={nome:mn?mn[1].replace(/\s+(CPF|CNPJ)\b.*$/i,'').trim():'',proc:mp?mp[1]:'',comp:mc&&+mc[1]>=1&&+mc[1]<=12?mc[1].padStart(2,'0')+' '+mc[2]:''};
+  return {total,barra,orgao,bq};
 }
 
 async function addFiles(list){
@@ -275,13 +295,13 @@ async function addFiles(list){
   try{lb=await lib()}catch(e){msg('Não consegui carregar o leitor de PDF. Recarregue a página e tente de novo. Detalhe: '+((e&&e.message)||e));return}
   for(const f of files){
     const bytes=new Uint8Array(await f.arrayBuffer());
-    const g={file:f.name,bytes,cents:null,warn:'',orgao:'',custom:null};
+    const g={file:f.name,bytes,cents:null,warn:'',orgao:'',custom:null,b:{nome:'',proc:'',comp:'',ini:'',div:'',tipo:bqTipo}};
     try{
       const task=lb.getDocument({data:bytes.slice(0),verbosity:0});const doc=await task.promise;
       const page=await doc.getPage(1);
       const r=readGuide((await page.getTextContent()).items);
       try{await task.destroy()}catch(e){}
-      g.orgao=r.orgao;
+      g.orgao=r.orgao;g.b={...r.bq,ini:'',div:'',tipo:bqTipo};
       if(r.total!=null){g.cents=r.total;if(r.barra!=null&&r.barra!==r.total)g.warn='O valor total (R$ '+fmt(r.total)+') não bate com o código de barras (R$ '+fmt(r.barra)+'). Confira na guia.';}
       else if(r.barra!=null){g.cents=r.barra;g.warn='Não achei o campo "Valor Total". Usei o valor do código de barras. Confira na guia.';}
       else g.warn='Não consegui ler o valor desta guia. Digite o valor abaixo.';
@@ -314,7 +334,8 @@ function names(){
   return items.map((g,i)=>{
     if(g.cents==null) return null;
     let n;
-    if(mode==='todas'){if(!tpl)return null;n=fill(tpl,g)}
+    if(mode==='bloq'){n=bqName(g);if(!n)return null}
+    else if(mode==='todas'){if(!tpl)return null;n=fill(tpl,g)}
     else if(g.custom!=null) return g.custom;
     else if(g.draft!=null){const dr=ONLY_PROC.test(g.draft)?procFull(g.draft)+' - '+tipo:g.draft;n=fill(dr,g)}
     else n=fill(tpl,g);
@@ -325,6 +346,39 @@ function names(){
     if(c>1) n+=' ('+c+')';
     return n+'.pdf';
   });
+}
+/* Modo Bloqueio Judicial */
+const bqIni=v=>{const m=/^\s*(\d{1,2})\s*[\/\-. ]?\s*(\d{4})\s*$/.exec(v||'');return m&&+m[1]>=1&&+m[1]<=12?m[1].padStart(2,'0')+' '+m[2]:''};
+const bqDiv=v=>{let t=(v||'').trim().replace(/^R\$\s*/i,'').replace(/\s/g,'');if(!t)return null;
+  if(/^\d+(\.\d{3})*(,\d{1,2})?$/.test(t))return toCents(t.includes(',')?t:t+',00');
+  if(/^\d+(\.\d{1,2})$/.test(t))return Math.round(parseFloat(t)*100);return null};
+const bqMiss=g=>{const b=g.b,f=[];if(!b.nome.trim())f.push('nome');if(!b.proc.trim())f.push('processo');if(!bqIni(b.ini))f.push('início do bloqueio');if(!(bqDiv(b.div)>0))f.push('valor da dívida');if(!bqIni(b.comp))f.push('competência');if(g.cents==null)f.push('valor da guia');return f};
+function bqName(g){if(bqMiss(g).length)return '';const b=g.b;return b.nome.trim()+' - '+b.proc.trim()+' ('+bqIni(b.ini)+' - R$ '+fmt(bqDiv(b.div))+') '+bqIni(b.comp)+' - R$ '+fmt(g.cents)+' - '+b.tipo}
+function bqUpdate(){
+  const N=names();
+  document.querySelectorAll('#list>li[data-i]').forEach(li=>{const i=+li.dataset.i,g=items[i];if(!g)return;
+    const line=li.querySelector('.line');if(line){const f=bqMiss(g);f.length?(line.textContent='Falta preencher: '+f.join(', ')+'.'):setLine(line,'Nome:',N[i],'')}
+    li.querySelectorAll('.bq label[data-k]').forEach(l=>{const k=l.dataset.k,v=g.b[k];l.classList.toggle('need',k==='ini'?!bqIni(v):k==='div'?!(bqDiv(v)>0):k==='comp'?!bqIni(v):!String(v).trim())});
+    const d=li.querySelector('.bq-dl');if(d)d.disabled=!N[i]||!downloads||busy});
+  $('zip').disabled=$('pdfs').disabled=!N.some(Boolean)||!downloads||busy;$('copy').disabled=!N.some(Boolean);
+}
+function bqFields(g,i){
+  const w=el('div','bq');
+  const mk=(k,lab,ph,cls,fix)=>{const l=el('label',cls||'');l.dataset.k=k;l.append(lab);const inp=el('input');inp.value=g.b[k];inp.placeholder=ph;inp.spellcheck=false;inp.autocomplete='off';if(k==='div')inp.inputMode='decimal';if(k==='ini'||k==='comp')inp.inputMode='numeric';
+    inp.addEventListener('input',()=>{g.b[k]=inp.value;bqUpdate()});
+    inp.addEventListener('blur',()=>{const v=fix?fix(inp.value):null;if(v){inp.value=v;g.b[k]=v;bqUpdate()}});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const all=[...document.querySelectorAll('#list .bq input')],n=all[all.indexOf(inp)+1];if(n)n.focus();else inp.blur()}});
+    l.append(inp);w.append(l);return inp};
+  mk('nome','Nome','Nome da pessoa','w2');
+  mk('proc','Processo judicial','0000000-00.0000.0.00.0000','w2');
+  const ini=mk('ini','Início do bloqueio','ex.: 07 2026','',bqIni);
+  mk('div','Valor da dívida (R$)','ex.: 24.423,35','',v=>{const c=bqDiv(v);return c>0?fmt(c):''});
+  mk('comp','Competência','ex.: 07 2026','',bqIni);
+  const t=el('div','bq-t');const mt=el('div','mtipo');mt.setAttribute('role','radiogroup');mt.setAttribute('aria-label','Tipo da guia '+(i+1));
+  BQT.forEach(x=>{const b=el('button','',x);b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-checked',g.b.tipo===x);
+    b.addEventListener('click',()=>{g.b.tipo=x;bqTipo=x;try{localStorage.setItem('bloq-tipo',x)}catch(e){}mt.querySelectorAll('button').forEach(z=>z.setAttribute('aria-checked',z===b));bqUpdate()});mt.append(b)});
+  t.append(mt);w.append(t);
+  return {w,ini};
 }
 function pickNext(from){from=Math.max(0,from||0);
   const n=items.length;
@@ -381,16 +435,19 @@ function render(){
   $('drop-s').textContent=items.length?' (arraste ou clique)':'ou clique para escolher os PDFs';
   items.forEach((g,i)=>{
     const isCur=cada&&i===cur&&g.cents!=null, done=cada&&!!g.custom;
-    const li=el('li','row'+(isCur?' cur':'')+(done?' ok':'')+(g.cents==null?' err':''));
+    const bloq=mode==='bloq';
+    const li=el('li','row'+(isCur?' cur':'')+(done?' ok':'')+(g.cents==null?' err':''));li.dataset.i=i;
     li.append(el('div','num',done?'✓':String(i+1)));
     const info=el('div','info');
     info.append(el('div','org',g.orgao||'Guia sem órgão identificado'));
     const line=el('div','line');
     if(g.cents==null) line.textContent='Valor não encontrado: digite abaixo.';
+    else if(bloq) line.textContent=' ';
     else if(!cada) setLine(line,'Nome:',N[i],'Digite o número do processo no campo acima.');
     else if(done) setLine(line,g.dl?'Baixada como:':'Nome salvo:',g.custom,'');
     else line.textContent='';
     if(line.textContent)info.append(line);
+    if(bloq) info.append(bqFields(g,i).w);
     if(cada&&!done&&g.cents!=null){
       const own=el('div','own');
       const inp=el('input','own-in');inp.dataset.i=i;inp.spellcheck=false;inp.autocomplete='off';inp.value=baseName(g);
@@ -417,7 +474,8 @@ function render(){
     }
     const ra=el('div','row-acts');
     if(g.cents!=null){
-      if(!cada){ if(downloads&&N[i]) ra.append(btn('Baixar PDF','',()=>save(N[i],pdfBlob(g)))) }
+      if(bloq){const d=btn('Baixar PDF','bq-dl',()=>{const n=names()[i];if(n)save(n,pdfBlob(g))});d.disabled=!N[i]||!downloads;ra.append(d)}
+      else if(!cada){ if(downloads&&N[i]) ra.append(btn('Baixar PDF','',()=>save(N[i],pdfBlob(g)))) }
       else if(isCur){
         const sv=btn('Salvar','pri',saveCurrent);sv.id='sv-one';sv.classList.remove('mini');
         const dl=btn('Baixar esta guia','',downloadCurrent);dl.id='dl-one';dl.classList.remove('mini');
@@ -449,9 +507,11 @@ function render(){
   $('copy').disabled=!N.some(Boolean);$('clear').disabled=!items.length;
   $('reset').hidden=!cada||!items.some(g=>g.custom!=null);
   if(cada) updateStep(N);
+  if(mode==='bloq') bqUpdate();
 }
 function refresh(){
   if(mode==='todas'){render();return}
+  if(mode==='bloq'){bqUpdate();return}
   const N=names();updateStep(N);
   $('zip').disabled=$('pdfs').disabled=!N.some(Boolean)||!downloads||busy;$('copy').disabled=!N.some(Boolean);
 }
