@@ -291,12 +291,14 @@ function readGuide(raw){
   /* Sem o campo "Valor Total": se o valor do código de barras também aparece escrito na guia, ele está confirmado */
   if(total==null&&boleto&&it.some(t=>MONEY.test(t.s.replace(/^R\$\s*/,''))&&toCents(t.s.replace(/^R\$\s*/,''))===barra)) total=barra;
   let orgao=org?org.s:'';
-  if(!orgao){const tj=it.find(t=>/tribunal de justi[çc]a do estado/i.test(t.s)); if(tj) orgao=tj.s.replace(/\s+/g,' ');}
+  if(!orgao){const tj=it.find(t=>/tribunal (de justi[çc]a do estado|regional (do trabalho|federal))/i.test(t.s)); if(tj) orgao=tj.s.replace(/\s+/g,' ');}
   /* Dados para o modo Bloqueio Judicial: junta os textos em linhas e procura réu, processo e competência */
   const rows=[];[...it].sort((a,b)=>b.y-a.y||a.x-b.x).forEach(t=>{const r=rows.find(r=>Math.abs(r.y-t.y)<2);r?r.a.push(t):rows.push({y:t.y,a:[t]})});
   const all=rows.map(r=>r.a.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ').replace(/\s+/g,' ').trim()).join('\n');
-  const mn=/(?:R[ée]u|Executad[oa]|Devedor[a]?)\s*:\s*([^\n]+)/i.exec(all);
-  const mp=/Processo\s*:?\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i.exec(all)||/\b(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})\b/.exec(all);
+  const mn=/(?:R[ée]u|Executad[oa]|Devedor[a]?|Reclamad[oa]|Requerid[oa])\s*:\s*([^\n]+)/i.exec(all);
+  /* Processo no formato 0000000-00.0000.0.00.0000; a guia da Justiça do Trabalho escreve os 20 números juntos (Processo: 01004584920225010471) */
+  const m20=/Processo\s*:?\s*(\d{20})(?!\d)/i.exec(all);
+  const mp=/Processo\s*:?\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})/i.exec(all)||/\b(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})\b/.exec(all)||(m20&&[0,m20[1].replace(/^(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})$/,'$1-$2.$3.$4.$5.$6')]);
   const mc=/compet[êe]ncia\s*:?\s*(\d{1,2})\s*[\/\-. ]?\s*(\d{4})/i.exec(all);
   const bq={nome:mn?mn[1].replace(/\s+(CPF|CNPJ)\b.*$/i,'').trim():'',proc:mp?mp[1]:'',comp:mc&&+mc[1]>=1&&+mc[1]<=12?mc[1].padStart(2,'0')+' '+mc[2]:''};
   return {total,barra,orgao,bq};
